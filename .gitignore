@@ -14,9 +14,11 @@ lerna-debug.log*
 .env.production.local
 *.env
 
-# Keep example files
+# Keep example and client env files
 !.env.example
 !api/.env.example
+!client/.env
+!client/.env.example
 
 # Build output
 dist/

@@ -30,6 +30,12 @@ A robust, enterprise-grade RESTful API and relational data layer for a library m
   - [Book Catalog Routes](#book-catalog-routes)
 - [Query Filtering, Search & Pagination](#query-filtering-search--pagination)
 - [DTO Validation](#dto-validation)
+- [Patron Frontend Application](#patron-frontend-application)
+  - [Frontend Architecture](#frontend-architecture)
+  - [Components & Pages](#components--pages)
+  - [Debounced Live Search & Filtering](#debounced-live-search--filtering)
+  - [Loading, Error & Empty States](#loading-error--empty-states)
+  - [Stretch Goals Implemented](#stretch-goals-implemented)
 - [Postman Collection](#postman-collection)
 - [Getting Started](#getting-started)
   - [1. Prerequisites](#1-prerequisites)
@@ -415,6 +421,63 @@ All incoming request payloads are automatically validated via the global `Valida
   - `password`: `@IsString() @IsNotEmpty() @MinLength(6)`
   - `name`: `@IsString() @IsNotEmpty()`
   - `role`: `@IsOptional() @IsEnum(Role)`
+
+---
+
+## Patron Frontend Application
+
+The `client` directory houses a responsive Single Page Application (SPA) built with **React 18**, **Vite**, and **React Router v6**. It provides library patrons with an interactive catalog browsing and live search experience.
+
+### Frontend Architecture
+
+```
+client/
+├── .env                         # Defines VITE_API_URL=http://localhost:3000
+├── .env.example                 # Environment variable template
+├── index.html                   # HTML entry point with Plus Jakarta Sans typography
+├── package.json                 # React, Vite, and React Router dependencies
+├── vite.config.js               # Vite bundler configuration
+└── src/
+    ├── main.jsx                 # Mounts root & wraps <App /> in <BrowserRouter>
+    ├── App.jsx                  # Defines routes for '/' and '/books/:id'
+    ├── index.css                # Polished design system (badges, cards, skeleton animations)
+    ├── pages/
+    │   ├── HomePage.jsx         # Renders BookGrid, SearchBar, and dynamic genre filter (shared filter state)
+    │   └── BookDetail.jsx       # Reads id via useParams() and fetches GET /books/:id (includes reviews)
+    └── components/
+        ├── SearchBar.jsx        # Debounces search input (setTimeout + cleanup) before onSearch call
+        ├── BookCard.jsx         # Renders single book card; mapped with key={book.id}
+        ├── SkeletonCard.jsx     # Shimmer skeleton placeholder for loading state
+        └── BookGrid.jsx         # Fetches GET /books with genreId/search; handles loading, error, and empty states
+```
+
+### Components & Pages
+
+1. **`main.jsx`**:
+   Wraps `<App />` with `<BrowserRouter>` to enable client-side navigation.
+2. **`App.jsx`**:
+   Configures routing with `<Routes>`:
+   - `/`: Points to `HomePage`
+   - `/books/:id`: Points to `BookDetail`
+3. **`HomePage.jsx`**:
+   Coordinates shared state (`search`, `selectedGenreId`, `sortBy`). Dynamically retrieves genre categories from `GET /genres` and passes query state to `BookGrid`.
+4. **`SearchBar.jsx`**:
+   Debounces text input via `setTimeout` and cleanup timer (400ms delay) before calling its `onSearch` prop, minimizing network traffic.
+5. **`BookGrid.jsx`**:
+   Queries `GET /books?genreId=...&search=...&limit=50`. Renders responsive grid using `BookCard` with `key={book.id}`.
+6. **`BookCard.jsx`**:
+   Displays book title, author, genre tag, publication year, ISBN, availability status badge, and detail link.
+7. **`BookDetail.jsx`**:
+   Reads `id` from route parameters using `useParams()` and retrieves full catalog details and patron reviews from `GET /books/:id`.
+
+### Loading, Error & Empty States
+- **Loading State**: Displays skeleton cards with pulsing shimmer animations.
+- **Error State**: User-friendly warning alert with a "Try Again" retry button.
+- **Empty State**: Informative guidance when no books match the applied genre or search criteria.
+
+### Stretch Goals Implemented
+- **Sort Control**: Dynamic sorting by **Title (A-Z)** or **Author (A-Z)** on the home catalog view.
+- **Skeleton Loading UI**: Full CSS shimmer card placeholders (`SkeletonCard`) instead of a plain text "Loading..." message.
 
 ---
 
