@@ -372,6 +372,149 @@
           "response": []
         }
       ]
+    },
+    {
+      "name": "Borrow Requests",
+      "item": [
+        {
+          "name": "Create Borrow Request (Patron)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{patronToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bookIds\": [\"{{bookId}}\"],\n  \"loanDays\": 14\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/borrow-requests",
+              "host": ["{{baseUrl}}"],
+              "path": ["borrow-requests"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get My Borrow Requests (Patron)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{patronToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/borrow-requests/my",
+              "host": ["{{baseUrl}}"],
+              "path": ["borrow-requests", "my"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get All Borrow Requests (Librarian Only)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{librarianToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/borrow-requests",
+              "host": ["{{baseUrl}}"],
+              "path": ["borrow-requests"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Borrow Request Status / Return & Fine (Librarian Only)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{librarianToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"RETURNED\",\n  \"ratePerDay\": 1.5\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/borrow-requests/{{borrowRequestId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["borrow-requests", "{{borrowRequestId}}"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Space Bookings",
+      "item": [
+        {
+          "name": "List Study Spaces",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bookings/spaces",
+              "host": ["{{baseUrl}}"],
+              "path": ["bookings", "spaces"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Space Booking (Conflict Checked)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{patronToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"spaceId\": \"{{spaceId}}\",\n  \"date\": \"2026-12-10\",\n  \"startTime\": \"10:00\",\n  \"endTime\": \"12:00\",\n  \"notes\": \"Study session\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/bookings",
+              "host": ["{{baseUrl}}"],
+              "path": ["bookings"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get My Space Bookings (Patron)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{patronToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bookings/my",
+              "host": ["{{baseUrl}}"],
+              "path": ["bookings", "my"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get All Space Bookings (Librarian Only)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{librarianToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bookings",
+              "host": ["{{baseUrl}}"],
+              "path": ["bookings"]
+            }
+          },
+          "response": []
+        }
+      ]
     }
   ],
   "variable": [

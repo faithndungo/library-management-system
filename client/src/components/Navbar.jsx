@@ -8,6 +8,8 @@ export default function Navbar() {
   const { user, isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
 
+  const isLibrarian = user?.role === 'LIBRARIAN';
+
   const handleLogout = () => {
     logout();
     navigate('/login');
@@ -51,6 +53,23 @@ export default function Navbar() {
           >
             Book a Space
           </NavLink>
+
+          {isLibrarian && (
+            <>
+              <NavLink
+                to="/admin/borrow-requests"
+                className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
+              >
+                Manage Borrows
+              </NavLink>
+              <NavLink
+                to="/admin/bookings"
+                className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
+              >
+                Manage Bookings
+              </NavLink>
+            </>
+          )}
         </nav>
 
         <div className="nav-auth">

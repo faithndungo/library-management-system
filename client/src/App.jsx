@@ -11,6 +11,8 @@ import RegisterPage from './pages/RegisterPage';
 import ReadingListPage from './pages/ReadingListPage';
 import BorrowRequestPage from './pages/BorrowRequestPage';
 import SpaceBookingPage from './pages/SpaceBookingPage';
+import AdminBorrowRequestsPage from './pages/AdminBorrowRequestsPage';
+import AdminBookingsPage from './pages/AdminBookingsPage';
 
 export default function App() {
   return (
@@ -39,6 +41,22 @@ export default function App() {
                 element={
                   <ProtectedRoute>
                     <SpaceBookingPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/borrow-requests"
+                element={
+                  <ProtectedRoute roles={['LIBRARIAN']}>
+                    <AdminBorrowRequestsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/bookings"
+                element={
+                  <ProtectedRoute roles={['LIBRARIAN']}>
+                    <AdminBookingsPage />
                   </ProtectedRoute>
                 }
               />

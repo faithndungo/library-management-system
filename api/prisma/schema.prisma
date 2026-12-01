@@ -16,6 +16,22 @@ enum Role {
   LIBRARIAN
 }
 
+// Borrow Request Status Enum
+enum BorrowStatus {
+  PENDING
+  APPROVED
+  RETURNED
+  OVERDUE
+  REJECTED
+}
+
+// Space Booking Status Enum
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
 // User Model: Library staff and patrons
 model User {
   id        String   @id @default(uuid())
@@ -27,7 +43,9 @@ model User {
   updatedAt DateTime @updatedAt
 
   // Relations
-  reviews   Review[]
+  reviews        Review[]
+  borrowRequests BorrowRequest[]
+  bookings       Booking[]
 
   @@map("users")
 }
@@ -60,14 +78,14 @@ model Book {
   updatedAt       DateTime @updatedAt
 
   // Relations: References Genre via genreId foreign key
-  genre           Genre    @relation(fields: [genreId], references: [id], onDelete: Cascade)
+  genre           Genre           @relation(fields: [genreId], references: [id], onDelete: Cascade)
   reviews         Review[]
+  borrowRequests  BorrowRequest[]
 
   @@map("books")
 }
 
-// Stretch Goal: Review Model
-// References Book via bookId and User via userId
+// Review Model: References Book via bookId and User via userId
 model Review {
   id        String   @id @default(uuid())
   rating    Int
@@ -82,4 +100,61 @@ model Review {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("reviews")
+}
+
+// BorrowRequest Model: Tracks patron book borrowing lifecycle and late fines
+model BorrowRequest {
+  id          String       @id @default(uuid())
+  userId      String
+  bookId      String
+  status      BorrowStatus @default(PENDING)
+  requestDate DateTime     @default(now())
+  dueDate     DateTime
+  returnDate  DateTime?
+  fineAmount  Float        @default(0)
+  notes       String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  // Relations
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  book        Book         @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  @@map("borrow_requests")
+}
+
+// Space Model: Reservable study rooms and library pods
+model Space {
+  id          String    @id @default(uuid())
+  name        String    @unique
+  capacity    Int
+  location    String?
+  description String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  // Relations
+  bookings    Booking[]
+
+  @@map("spaces")
+}
+
+// Booking Model: Tracks study space reservations
+model Booking {
+  id        String        @id @default(uuid())
+  userId    String
+  spaceId   String
+  date      DateTime
+  startTime String
+  endTime   String
+  status    BookingStatus @default(CONFIRMED)
+  notes     String?
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  // Relations
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  space     Space         @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+
+  @@map("bookings")
 }

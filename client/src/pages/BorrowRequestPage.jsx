@@ -1,20 +1,48 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { useReadingList } from '../context/ReadingListContext';
 import { useAuth } from '../context/AuthContext';
 
 export default function BorrowRequestPage() {
   const { readingList, clearList, removeBook } = useReadingList();
-  const { user } = useAuth();
+  const { token, user } = useAuth();
 
-  const [pickupDate, setPickupDate] = useState(
-    () => new Date().toISOString().split('T')[0],
-  );
   const [loanDays, setLoanDays] = useState('14');
-  const [submittedRequest, setSubmittedRequest] = useState(null);
+  const [notes, setNotes] = useState('');
+  const [submittedRequests, setSubmittedRequests] = useState(null);
+  const [myRequests, setMyRequests] = useState([]);
+  const [loadingHistory, setLoadingHistory] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
-  const handleSubmit = (e) => {
+  const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+  const authToken = token || localStorage.getItem('token');
+
+  const fetchMyRequests = useCallback(async () => {
+    if (!authToken) return;
+    setLoadingHistory(true);
+    try {
+      const response = await fetch(`${apiUrl}/borrow-requests/my`, {
+        headers: {
+          Authorization: `Bearer ${authToken}`,
+        },
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setMyRequests(Array.isArray(data) ? data : []);
+      }
+    } catch (err) {
+      console.error('Failed to load borrow request history:', err);
+    } finally {
+      setLoadingHistory(false);
+    }
+  }, [apiUrl, authToken]);
+
+  useEffect(() => {
+    fetchMyRequests();
+  }, [fetchMyRequests]);
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
 
@@ -23,54 +51,40 @@ export default function BorrowRequestPage() {
       return;
     }
 
-    const requestRecord = {
-      id: `REQ-${Date.now()}`,
-      patron: user?.email || 'Member',
-      pickupDate,
-      loanDays: Number(loanDays),
-      books: readingList,
-      submittedAt: new Date().toISOString(),
-    };
-
+    setSubmitting(true);
     try {
-      const existing = JSON.parse(localStorage.getItem('borrowRequests') || '[]');
-      localStorage.setItem(
-        'borrowRequests',
-        JSON.stringify([requestRecord, ...(Array.isArray(existing) ? existing : [])]),
-      );
+      const response = await fetch(`${apiUrl}/borrow-requests`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${authToken}`,
+        },
+        body: JSON.stringify({
+          bookIds: readingList.map((b) => b.id),
+          loanDays: Number(loanDays),
+          notes: notes.trim() || undefined,
+        }),
+      });
+
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const msg = Array.isArray(result.message)
+          ? result.message.join(', ')
+          : result.message;
+        throw new Error(msg || 'Failed to submit borrow request.');
+      }
+
+      const created = Array.isArray(result.data) ? result.data : [result];
+      setSubmittedRequests(created);
+      clearList();
+      setNotes('');
+      fetchMyRequests();
     } catch (err) {
-      console.error('Failed to store borrow request:', err);
+      setError(err.message || 'Unable to submit borrow request.');
+    } finally {
+      setSubmitting(false);
     }
-
-    setSubmittedRequest(requestRecord);
-    clearList();
   };
-
-  if (submittedRequest) {
-    return (
-      <div className="detail-container">
-        <div className="detail-card">
-          <div className="state-icon" style={{ textAlign: 'center' }}>✅</div>
-          <h1 className="detail-title" style={{ textAlign: 'center' }}>
-            Borrow Request Submitted
-          </h1>
-          <p className="state-text" style={{ textAlign: 'center' }}>
-            Reference <strong>{submittedRequest.id}</strong> for{' '}
-            <strong>{submittedRequest.books.length}</strong> book(s). Ready for pickup on{' '}
-            <strong>{submittedRequest.pickupDate}</strong> ({submittedRequest.loanDays}-day loan).
-          </p>
-          <div style={{ display: 'flex', justifyContent: 'center', gap: '1rem', marginTop: '1.5rem' }}>
-            <Link to="/" className="retry-btn">
-              Back to Catalog
-            </Link>
-            <Link to="/space-booking" className="btn-outline-sm">
-              Book a Study Space
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="detail-container">
@@ -81,7 +95,8 @@ export default function BorrowRequestPage() {
       <div className="detail-card">
         <h1 className="page-title">Submit Borrow Request</h1>
         <p className="page-subtitle" style={{ marginBottom: '1.5rem' }}>
-          Confirm pickup details for the books in your reading list.
+          Request books from your reading list for account{' '}
+          <strong>{user?.email || 'Member'}</strong>.
         </p>
 
         {error && (
@@ -90,17 +105,33 @@ export default function BorrowRequestPage() {
           </div>
         )}
 
+        {submittedRequests && (
+          <div className="alert alert-success" role="status">
+            Successfully submitted <strong>{submittedRequests.length}</strong>{' '}
+            borrow request(s)! Your requests are pending librarian approval.
+          </div>
+        )}
+
         {readingList.length === 0 ? (
           <div className="empty-mini-state">
-            <p>Your reading list is empty. Add titles from the catalog to submit a borrow request.</p>
-            <Link to="/" className="retry-btn" style={{ display: 'inline-block', marginTop: '1rem' }}>
+            <p>
+              Your reading list is empty. Add titles from the catalog to submit a
+              borrow request.
+            </p>
+            <Link
+              to="/"
+              className="retry-btn"
+              style={{ display: 'inline-block', marginTop: '1rem' }}
+            >
               Browse Catalog
             </Link>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="form-stack">
             <div className="borrow-books-preview">
-              <h2 className="section-heading">Selected Books ({readingList.length})</h2>
+              <h2 className="section-heading">
+                Selected Books ({readingList.length})
+              </h2>
               <div className="booking-items">
                 {readingList.map((book) => (
                   <div key={book.id} className="booking-item">
@@ -122,21 +153,6 @@ export default function BorrowRequestPage() {
 
             <div className="form-row-2">
               <div className="form-group">
-                <label htmlFor="pickup-date" className="form-label">
-                  Preferred Pickup Date
-                </label>
-                <input
-                  id="pickup-date"
-                  type="date"
-                  value={pickupDate}
-                  min={new Date().toISOString().split('T')[0]}
-                  onChange={(e) => setPickupDate(e.target.value)}
-                  className="form-input"
-                  required
-                />
-              </div>
-
-              <div className="form-group">
                 <label htmlFor="loan-days" className="form-label">
                   Loan Duration
                 </label>
@@ -151,12 +167,71 @@ export default function BorrowRequestPage() {
                   <option value="21">21 Days</option>
                 </select>
               </div>
+
+              <div className="form-group">
+                <label htmlFor="borrow-notes" className="form-label">
+                  Notes (Optional)
+                </label>
+                <input
+                  id="borrow-notes"
+                  type="text"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="e.g., Pickup at main desk"
+                  className="form-input"
+                />
+              </div>
             </div>
 
-            <button type="submit" className="btn-primary-full">
-              Confirm Borrow Request
+            <button
+              type="submit"
+              disabled={submitting}
+              className="btn-primary-full"
+            >
+              {submitting ? 'Submitting Request...' : 'Confirm Borrow Request'}
             </button>
           </form>
+        )}
+      </div>
+
+      {/* Patron Borrow Request History */}
+      <div className="detail-card">
+        <h2 className="section-heading">
+          My Borrow Requests ({myRequests.length})
+        </h2>
+        {loadingHistory ? (
+          <p className="state-text">Loading your borrow requests...</p>
+        ) : myRequests.length === 0 ? (
+          <div className="empty-mini-state">
+            <p>You have not submitted any borrow requests yet.</p>
+          </div>
+        ) : (
+          <div className="booking-items">
+            {myRequests.map((reqItem) => (
+              <div key={reqItem.id} className="booking-item">
+                <div>
+                  <h3 className="booking-item-title">
+                    {reqItem.book?.title || 'Book'}
+                  </h3>
+                  <p className="booking-item-meta">
+                    Due: {new Date(reqItem.dueDate).toLocaleDateString()}
+                    {reqItem.returnDate &&
+                      ` • Returned: ${new Date(reqItem.returnDate).toLocaleDateString()}`}
+                  </p>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                  {reqItem.fineAmount > 0 && (
+                    <span className="status-badge unavailable">
+                      Fine: ${Number(reqItem.fineAmount).toFixed(2)}
+                    </span>
+                  )}
+                  <span className={`status-pill status-${reqItem.status.toLowerCase()}`}>
+                    {reqItem.status}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
         )}
       </div>
     </div>

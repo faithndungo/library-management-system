@@ -363,6 +363,23 @@ The `POST /auth/login` endpoint is rate limited using `@nestjs/throttler` (`@Use
 | `PATCH` | `/books/:id` | **Guarded (Librarian)** | Update book details with `UpdateBookDto`. |
 | `DELETE` | `/books/:id` | **Guarded (Librarian)** | Remove a book from the catalog. |
 
+### Borrow Request Routes
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/borrow-requests` | Authenticated | Create borrow request(s) from reading list (`bookIds` or `bookId`). |
+| `GET` | `/borrow-requests/my` | Authenticated | List the signed-in patron's borrow requests. |
+| `GET` | `/borrow-requests` | **Guarded (Librarian)** | List all borrow requests (optional `?status=` filter). |
+| `PATCH` | `/borrow-requests/:id` | **Guarded (Librarian)** | Update request status (`APPROVED`, `REJECTED`, `OVERDUE`, `RETURNED`); computes `fineAmount` on late returns via `calculateFine()`. |
+
+### Space Booking Routes
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/bookings/spaces` | Public | List available library study spaces. |
+| `POST` | `/bookings` | Authenticated | Create a reservation after checking for time-slot overlaps (`ConflictException` on overlap). |
+| `GET` | `/bookings/my` | Authenticated | List the signed-in patron's reservations. |
+| `GET` | `/bookings` | **Guarded (Librarian)** | List all reservations across all spaces. |
+| `PATCH` | `/bookings/:id` | Authenticated / Librarian | Cancel own booking or update booking status (`CONFIRMED`, `COMPLETED`, `CANCELLED`). |
+
 ---
 
 ## Query Filtering, Search & Pagination
@@ -489,6 +506,7 @@ client/
 - **Sort Control**: Dynamic sorting by **Title (A-Z)** or **Author (A-Z)** on the home catalog view.
 - **Skeleton Loading UI**: Full CSS shimmer card placeholders (`SkeletonCard`) instead of a plain text "Loading..." message.
 - **Guest Reading List Merge on Login**: `ReadingListContext` preserves guest `localStorage` reading list selections and merges them without duplicates into the user's account list upon signing in on `LoginPage`.
+- **Admin Management Pages**: Librarian-protected React pages (`AdminBorrowRequestsPage.jsx` at `/admin/borrow-requests` and `AdminBookingsPage.jsx` at `/admin/bookings`) for approving/returning borrow requests with late fine calculations and managing space bookings.
 
 ### State Management, Auth & Space Booking
 - **`ReadingListContext.jsx`**: Uses `useReducer` (`ADD_BOOK`, `REMOVE_BOOK`, `CLEAR_LIST`, `MERGE_LIST`) synchronized to `localStorage`.

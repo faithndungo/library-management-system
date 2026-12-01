@@ -333,9 +333,56 @@ async function main() {
     }
   }
 
+  console.log('Seeding study spaces...');
+  const spacesData = [
+    {
+      name: 'Quiet Study Pod A',
+      capacity: 2,
+      location: 'Floor 2, North Wing',
+      description: 'Sound-insulated pod ideal for focused individual study or pairs.',
+    },
+    {
+      name: 'Collaborative Study Room B',
+      capacity: 6,
+      location: 'Floor 2, East Wing',
+      description: 'Equipped with whiteboard and display screen for group work.',
+    },
+    {
+      name: 'Digital Media & Research Lab',
+      capacity: 8,
+      location: 'Floor 3, Media Center',
+      description: 'High-speed workstations and multimedia editing stations.',
+    },
+    {
+      name: 'Rare Books & Archive Reading Room',
+      capacity: 4,
+      location: 'Floor 4, Heritage Wing',
+      description: 'Climate-controlled quiet reading room for archival research.',
+    },
+    {
+      name: 'Seminar & Group Conference Suite',
+      capacity: 12,
+      location: 'Floor 3, South Wing',
+      description: 'Large conference table with video conferencing facilities.',
+    },
+  ];
+
+  for (const space of spacesData) {
+    await prisma.space.upsert({
+      where: { name: space.name },
+      update: {
+        capacity: space.capacity,
+        location: space.location,
+        description: space.description,
+      },
+      create: space,
+    });
+  }
+
   console.log('✅ Seed completed successfully:');
   console.log(` - ${genresData.length} Genres`);
   console.log(` - ${booksData.length} Books`);
+  console.log(` - ${spacesData.length} Study Spaces`);
   console.log(` - 3 Users (1 Librarian, 2 Patrons; password: password123)`);
   console.log(` - 3 Reviews`);
 }
