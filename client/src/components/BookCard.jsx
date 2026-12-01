@@ -1,10 +1,22 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { useReadingList } from '../context/ReadingListContext';
 
 export default function BookCard({ book }) {
+  const { addBook, removeBook, isInList } = useReadingList();
+
   if (!book) return null;
 
   const isAvailable = (book.availableCopies ?? 0) > 0;
+  const inList = isInList(book.id);
+
+  const handleToggleReadingList = () => {
+    if (inList) {
+      removeBook(book.id);
+    } else {
+      addBook(book);
+    }
+  };
 
   return (
     <div className="book-card" data-testid={`book-card-${book.id}`}>
@@ -33,7 +45,14 @@ export default function BookCard({ book }) {
         </div>
       </div>
 
-      <div className="book-card-footer">
+      <div className="book-card-footer book-card-actions">
+        <button
+          type="button"
+          onClick={handleToggleReadingList}
+          className={`reading-list-toggle-btn ${inList ? 'in-list' : ''}`}
+        >
+          {inList ? '✓ In Reading List' : '+ Reading List'}
+        </button>
         <Link to={`/books/${book.id}`} className="view-detail-btn">
           View Details →
         </Link>

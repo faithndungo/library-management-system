@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
+import { useReadingList } from '../context/ReadingListContext';
 
 export default function BookDetail() {
   // Reads the id from useParams()
   const { id } = useParams();
+  const { addBook, removeBook, isInList } = useReadingList();
 
   const [book, setBook] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -70,6 +72,7 @@ export default function BookDetail() {
   }
 
   const isAvailable = (book.availableCopies ?? 0) > 0;
+  const inList = isInList(book.id);
 
   return (
     <div className="detail-container">
@@ -84,9 +87,18 @@ export default function BookDetail() {
             <h1 className="detail-title">{book.title}</h1>
             <p className="detail-author">by {book.author}</p>
           </div>
-          <span className={`status-badge ${isAvailable ? 'available' : 'unavailable'}`} style={{ fontSize: '0.875rem', padding: '0.4rem 0.9rem' }}>
-            {isAvailable ? `${book.availableCopies} Available` : 'All Copies Checked Out'}
-          </span>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.75rem' }}>
+            <span className={`status-badge ${isAvailable ? 'available' : 'unavailable'}`} style={{ fontSize: '0.875rem', padding: '0.4rem 0.9rem' }}>
+              {isAvailable ? `${book.availableCopies} Available` : 'All Copies Checked Out'}
+            </span>
+            <button
+              type="button"
+              onClick={() => (inList ? removeBook(book.id) : addBook(book))}
+              className={`reading-list-toggle-btn ${inList ? 'in-list' : ''}`}
+            >
+              {inList ? '✓ Saved in Reading List' : '+ Add to Reading List'}
+            </button>
+          </div>
         </div>
 
         <div className="detail-grid">

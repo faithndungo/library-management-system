@@ -438,17 +438,27 @@ client/
 ├── package.json                 # React, Vite, and React Router dependencies
 ├── vite.config.js               # Vite bundler configuration
 └── src/
-    ├── main.jsx                 # Mounts root & wraps <App /> in <BrowserRouter>
-    ├── App.jsx                  # Defines routes for '/' and '/books/:id'
-    ├── index.css                # Polished design system (badges, cards, skeleton animations)
+    ├── main.jsx                       # Mounts root & wraps <App /> in <BrowserRouter>
+    ├── App.jsx                        # Wraps routes in <AuthProvider> & <ReadingListProvider>
+    ├── index.css                      # Design system, cards, auth forms, space booking & skeletons
+    ├── context/
+    │   ├── AuthContext.jsx            # JWT token & authenticated user session management
+    │   └── ReadingListContext.jsx     # Reducer (ADD_BOOK, REMOVE_BOOK, CLEAR_LIST, MERGE_LIST) + localStorage
     ├── pages/
-    │   ├── HomePage.jsx         # Renders BookGrid, SearchBar, and dynamic genre filter (shared filter state)
-    │   └── BookDetail.jsx       # Reads id via useParams() and fetches GET /books/:id (includes reviews)
+    │   ├── HomePage.jsx               # BookGrid, SearchBar, and genre filter with shared state
+    │   ├── BookDetail.jsx             # Book details via useParams() + reading list toggle
+    │   ├── LoginPage.jsx              # Controlled login form posting to /auth/login + guest list merge
+    │   ├── RegisterPage.jsx           # Controlled registration form posting to /auth/register
+    │   ├── ReadingListPage.jsx        # View/manage reading list & initiate borrow requests
+    │   ├── BorrowRequestPage.jsx      # Protected borrow request submission workflow
+    │   └── SpaceBookingPage.jsx       # Protected study space reservation form (space, date, start/end time)
     └── components/
-        ├── SearchBar.jsx        # Debounces search input (setTimeout + cleanup) before onSearch call
-        ├── BookCard.jsx         # Renders single book card; mapped with key={book.id}
-        ├── SkeletonCard.jsx     # Shimmer skeleton placeholder for loading state
-        └── BookGrid.jsx         # Fetches GET /books with genreId/search; handles loading, error, and empty states
+        ├── Navbar.jsx                 # Navigation bar displaying live reading list count & auth controls
+        ├── ProtectedRoute.jsx         # Redirects to /login when no token is present
+        ├── SearchBar.jsx              # Debounces search input (setTimeout + cleanup) before onSearch
+        ├── BookCard.jsx               # Renders single book card + reading list toggle
+        ├── SkeletonCard.jsx           # Shimmer skeleton placeholder for loading state
+        └── BookGrid.jsx               # Fetches GET /books with genreId/search; handles states
 ```
 
 ### Components & Pages
@@ -478,6 +488,14 @@ client/
 ### Stretch Goals Implemented
 - **Sort Control**: Dynamic sorting by **Title (A-Z)** or **Author (A-Z)** on the home catalog view.
 - **Skeleton Loading UI**: Full CSS shimmer card placeholders (`SkeletonCard`) instead of a plain text "Loading..." message.
+- **Guest Reading List Merge on Login**: `ReadingListContext` preserves guest `localStorage` reading list selections and merges them without duplicates into the user's account list upon signing in on `LoginPage`.
+
+### State Management, Auth & Space Booking
+- **`ReadingListContext.jsx`**: Uses `useReducer` (`ADD_BOOK`, `REMOVE_BOOK`, `CLEAR_LIST`, `MERGE_LIST`) synchronized to `localStorage`.
+- **`Navbar.jsx`**: Displays the live reading list count badge from `ReadingListContext` alongside login/register/logout actions.
+- **`LoginPage.jsx` & `RegisterPage.jsx`**: Controlled forms wired to `POST /auth/login` and `POST /auth/register`, persisting the JWT in `localStorage`.
+- **`ProtectedRoute.jsx`**: Protects `/borrow` and `/space-booking`, redirecting unauthenticated visitors to `/login`.
+- **`SpaceBookingPage.jsx`**: Controlled reservation form featuring a study space dropdown, date picker, and start/end time inputs.
 
 ---
 
